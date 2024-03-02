@@ -1,0 +1,2100 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>bot: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/stamm/jetlend/cmd/bot/main.go (0.0%)</option>
+				
+				<option value="file1">github.com/stamm/jetlend/cmd/cli/main.go (0.0%)</option>
+				
+				<option value="file2">github.com/stamm/jetlend/cmd/csv/main.go (0.0%)</option>
+				
+				<option value="file3">github.com/stamm/jetlend/http/jetlend.go (100.0%)</option>
+				
+				<option value="file4">github.com/stamm/jetlend/pkg/buy.go (47.8%)</option>
+				
+				<option value="file5">github.com/stamm/jetlend/pkg/cfg.go (0.0%)</option>
+				
+				<option value="file6">github.com/stamm/jetlend/pkg/extract.go (88.4%)</option>
+				
+				<option value="file7">github.com/stamm/jetlend/pkg/print.go (0.0%)</option>
+				
+				<option value="file8">github.com/stamm/jetlend/pkg/print_buy.go (0.0%)</option>
+				
+				<option value="file9">github.com/stamm/jetlend/pkg/print_second.go (0.0%)</option>
+				
+				<option value="file10">github.com/stamm/jetlend/pkg/run.go (9.1%)</option>
+				
+				<option value="file11">github.com/stamm/jetlend/pkg/struct.go (0.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package main
+
+import (
+        "context"
+        "log"
+        "os"
+        "strconv"
+        "strings"
+
+        "log/slog"
+
+        "github.com/stamm/jetlend/pkg"
+
+        tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
+        cron "github.com/robfig/cron/v3"
+)
+
+var keyboard = tgbotapi.NewReplyKeyboard(
+        tgbotapi.NewKeyboardButtonRow(
+                tgbotapi.NewKeyboardButton("action"),
+                tgbotapi.NewKeyboardButton("secondary"),
+        ),
+)
+
+func main() <span class="cov0" title="0">{
+        slog.Info("Start daemon")
+        bot, err := tgbotapi.NewBotAPI(os.Getenv("TELEGRAM_APITOKEN"))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+
+        <span class="cov0" title="0">bot.Debug = true
+        cronDailyStart(bot)
+        cronHourlyStart(bot)
+
+        // logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+        logger := log.New(os.Stderr, "[tg]: ", log.LstdFlags|log.Lmsgprefix)
+        tgbotapi.SetLogger(logger)
+
+        updateConfig := tgbotapi.NewUpdate(0)
+        updateConfig.Timeout = 86400
+
+        updates := bot.GetUpdatesChan(updateConfig)
+        for update := range updates </span><span class="cov0" title="0">{
+                if update.Message == nil </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">reply := "Для старта нужно ввести куку sessionid из браузера. Эта кука очень приватна. Мы не храним введёную куку, поэтому её нужно указывать каждый раз.\nTo start, you must enter the sessionid cookie from your browser. This cookie is very private. We don't store entered cookie. You need to enter cookie sessionid every time."
+                isErr, isStart := false, false
+                if update.Message.Text != "/start" </span><span class="cov0" title="0">{
+                        switch update.Message.Text </span>{
+                        case "action":<span class="cov0" title="0">
+                                data := strings.Split(os.Getenv("JETLEND_CFG"), ";")
+                                cfg := make(map[int64][]string, len(data))
+                                for _, v := range data </span><span class="cov0" title="0">{
+                                        s := strings.Split(v, "=")
+                                        n, err := strconv.Atoi(s[0])
+                                        if err != nil </span><span class="cov0" title="0">{
+                                                continue</span>
+                                        }
+                                        <span class="cov0" title="0">sids := strings.Split(s[1], ",")
+                                        cfg[int64(n)] = sids</span>
+                                }
+                                <span class="cov0" title="0">log.Printf("+%v", cfg)
+                                ctx := context.Background()
+                                sids, ok := cfg[update.Message.From.ID]
+                                if ok </span><span class="cov0" title="0">{
+                                        var have bool
+                                        reply, have, err = pkg.WhatBuy(ctx, sids, false, true)
+                                        if err != nil </span><span class="cov0" title="0">{
+                                                reply = "Error: " + err.Error()
+                                                isErr = true
+                                        }</span>
+                                        <span class="cov0" title="0">if !have </span><span class="cov0" title="0">{
+                                                reply = ""
+                                        }</span>
+                                }
+                        case "secondary":<span class="cov0" title="0">
+                                data := strings.Split(os.Getenv("JETLEND_CFG"), ";")
+                                cfg := make(map[int64][]string, len(data))
+                                for _, v := range data </span><span class="cov0" title="0">{
+                                        s := strings.Split(v, "=")
+                                        n, err := strconv.Atoi(s[0])
+                                        if err != nil </span><span class="cov0" title="0">{
+                                                continue</span>
+                                        }
+                                        <span class="cov0" title="0">sids := strings.Split(s[1], ",")
+                                        cfg[int64(n)] = sids</span>
+                                }
+                                <span class="cov0" title="0">log.Printf("+%v", cfg)
+                                ctx := context.Background()
+                                sids, ok := cfg[update.Message.From.ID]
+                                if ok </span><span class="cov0" title="0">{
+                                        var have bool
+                                        reply, have, err = pkg.SecondaryMarket(ctx, sids, false, true)
+                                        if err != nil </span><span class="cov0" title="0">{
+                                                reply = "Error: " + err.Error()
+                                                isErr = true
+                                        }</span>
+                                        <span class="cov0" title="0">if !have </span><span class="cov0" title="0">{
+                                                reply = ""
+                                        }</span>
+                                }
+                        default:<span class="cov0" title="0">
+                                var err error
+                                cookies := strings.Split(update.Message.Text, ",")
+                                reply, err = pkg.Run(context.Background(), cookies, false, true)
+                                if err != nil </span><span class="cov0" title="0">{
+                                        reply = "Error: " + err.Error()
+                                        isErr = true
+                                }</span>
+                        }
+                } else<span class="cov0" title="0"> {
+                        isStart = true
+                }</span>
+
+                <span class="cov0" title="0">log.Printf("reply: %s", reply)
+                if reply == "" </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">msg := tgbotapi.NewMessage(update.Message.Chat.ID, reply)
+                msg.ReplyToMessageID = update.Message.MessageID
+                msg.ReplyMarkup = keyboard
+                if !isErr &amp;&amp; !isStart </span><span class="cov0" title="0">{
+                        msg.ParseMode = "MarkdownV2"
+                }</span>
+
+                <span class="cov0" title="0">if _, err := bot.Send(msg); err != nil </span><span class="cov0" title="0">{
+                        log.Printf("can't send message: %s", err)
+                }</span>
+        }
+}
+
+func cronDailyStart(bot *tgbotapi.BotAPI) error <span class="cov0" title="0">{
+        logger := log.New(os.Stderr, "[cron]: ", log.LstdFlags|log.Lmsgprefix)
+        c := cron.New(cron.WithLogger(cron.VerbosePrintfLogger(logger)))
+        schedule := os.Getenv("JETLEND_SCHEDULE")
+        if schedule == "" </span><span class="cov0" title="0">{
+                schedule = "0 21 * * *"
+        }</span>
+        <span class="cov0" title="0">_, err := c.AddFunc(schedule, func() </span><span class="cov0" title="0">{ sendDaily(bot) }</span>)
+        <span class="cov0" title="0">c.Start()
+        return err</span>
+}
+
+func cronHourlyStart(bot *tgbotapi.BotAPI) error <span class="cov0" title="0">{
+        logger := log.New(os.Stderr, "[cron]: ", log.LstdFlags|log.Lmsgprefix)
+        c := cron.New(cron.WithLogger(cron.VerbosePrintfLogger(logger)))
+        schedule := "19 6-17 * * *"
+        _, err := c.AddFunc(schedule, func() </span><span class="cov0" title="0">{ sendHourly(bot) }</span>)
+        <span class="cov0" title="0">c.Start()
+        return err</span>
+}
+
+func sendDaily(bot *tgbotapi.BotAPI) <span class="cov0" title="0">{
+        log.Printf("start sending by cron\n")
+        data := strings.Split(os.Getenv("JETLEND_CFG"), ";")
+        d, ok := os.LookupEnv("JETLEND_DAYS")
+        if !ok </span><span class="cov0" title="0">{
+                d = "31"
+        }</span>
+        <span class="cov0" title="0">days, err := strconv.Atoi(d)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Printf("error converting int to string: %s", err)
+                days = 31
+        }</span>
+        <span class="cov0" title="0">cfg := make(map[int64][]string, len(data))
+        for _, v := range data </span><span class="cov0" title="0">{
+                s := strings.Split(v, "=")
+                n, err := strconv.Atoi(s[0])
+                if err != nil </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+                <span class="cov0" title="0">sids := strings.Split(s[1], ",")
+                cfg[int64(n)] = sids</span>
+        }
+        <span class="cov0" title="0">log.Printf("+%v", cfg)
+        ctx := context.Background()
+        for chatID, sids := range cfg </span><span class="cov0" title="0">{
+
+                isErr := false
+                reply, err := pkg.Run(ctx, sids, false, true)
+                if err != nil </span><span class="cov0" title="0">{
+                        reply = "Error: " + err.Error()
+                        isErr = true
+                }</span>
+
+                <span class="cov0" title="0">expectMsg, err := pkg.ExpectAmount(ctx, sids, false, days)
+                if err != nil </span><span class="cov0" title="0">{
+                        reply += "Error: " + err.Error()
+                        isErr = true
+                }</span> else<span class="cov0" title="0"> {
+                        reply += "\n" + expectMsg
+                }</span>
+
+                <span class="cov0" title="0">msg := tgbotapi.NewMessage(chatID, reply)
+                if !isErr </span><span class="cov0" title="0">{
+                        msg.ParseMode = "MarkdownV2"
+                }</span>
+
+                <span class="cov0" title="0">if _, err := bot.Send(msg); err != nil </span><span class="cov0" title="0">{
+                        log.Printf("error send for chat_id %d: %s", chatID, err)
+                }</span>
+        }
+}
+
+func sendHourly(bot *tgbotapi.BotAPI) <span class="cov0" title="0">{
+        log.Printf("start sending by cron\n")
+        data := strings.Split(os.Getenv("JETLEND_CFG"), ";")
+        cfg := make(map[int64][]string, len(data))
+        for _, v := range data </span><span class="cov0" title="0">{
+                s := strings.Split(v, "=")
+                n, err := strconv.Atoi(s[0])
+                if err != nil </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+                <span class="cov0" title="0">sids := strings.Split(s[1], ",")
+                cfg[int64(n)] = sids</span>
+        }
+        <span class="cov0" title="0">log.Printf("+%v", cfg)
+        ctx := context.Background()
+        for chatID, sids := range cfg </span><span class="cov0" title="0">{
+                isErr := false
+                reply, have, err := pkg.WhatBuy(ctx, sids, false, true)
+                if err != nil </span><span class="cov0" title="0">{
+                        reply = "Error: " + err.Error()
+                        isErr = true
+                }</span>
+                <span class="cov0" title="0">if !have </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">msg := tgbotapi.NewMessage(chatID, reply)
+                if !isErr </span><span class="cov0" title="0">{
+                        msg.ParseMode = "MarkdownV2"
+                }</span>
+
+                <span class="cov0" title="0">if _, err := bot.Send(msg); err != nil </span><span class="cov0" title="0">{
+                        log.Printf("error send for chat_id %d: %s", chatID, err)
+                }</span>
+        }
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package main
+
+import (
+        "context"
+        "flag"
+        "fmt"
+        "os"
+        "strconv"
+        "strings"
+
+        "github.com/stamm/jetlend/pkg"
+)
+
+func main() <span class="cov0" title="0">{
+        ctx := context.Background()
+        // ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+        // defer stop()
+        cookies := strings.Split(os.Getenv("JETLEND_COOKIE"), ",")
+        d, ok := os.LookupEnv("JETLEND_DAYS")
+        if !ok </span><span class="cov0" title="0">{
+                d = "7"
+        }</span>
+        <span class="cov0" title="0">days, err := strconv.Atoi(d)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">var mode = flag.String("m", "", "stats: empty (stat), expect")
+        flag.Parse()
+
+        switch *mode </span>{
+        case "", "stat":<span class="cov0" title="0">
+                msg, err := pkg.Run(ctx, cookies, true, false)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+
+                <span class="cov0" title="0">fmt.Print(msg)</span>
+        case "expect":<span class="cov0" title="0">
+                msg, err := pkg.ExpectAmount(ctx, cookies, true, days)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">fmt.Print(msg)</span>
+        case "what_buy":<span class="cov0" title="0">
+                msg, have, err := pkg.WhatBuy(ctx, cookies, true, false)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">if have </span><span class="cov0" title="0">{
+                        fmt.Print(msg)
+                }</span>
+        case "secondary":<span class="cov0" title="0">
+                msg, have, err := pkg.SecondaryMarket(ctx, cookies, true, false)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">if have </span><span class="cov0" title="0">{
+                        fmt.Print(msg)
+                }</span>
+        }
+        // stop()
+        // fmt.Printf("ctx done: %s", &lt;-ctx.Done())
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package main
+
+import (
+        "encoding/csv"
+        "fmt"
+        "io"
+        "os"
+        "time"
+
+        "github.com/gocarina/gocsv"
+)
+
+type Transaction struct {
+        Date    string  `csv:"Дата"`
+        Type    string  `csv:"Тип операции"`
+        Company string  `csv:"Компания"`
+        Inn     string  `csv:"ИНН"`
+        In      float64 `csv:"Приход"`
+        Out     float64 `csv:"Расход"`
+        Debt    float64 `csv:"Основной долг"`
+        Income  float64 `csv:"Доход"`
+}
+
+type FloatCSV float64
+
+func (f *FloatCSV) MarshalCSV() (string, error) <span class="cov0" title="0">{
+        return fmt.Sprintf("%.2f", float64(*f)), nil
+}</span>
+
+// TYPE;DATE;TICKER;QUANTITY;PRICE;FEE;NKD;NOMINAL;CURRENCY;FEE_CURRENCY;NOTE;LINK_ID;TRADE_SYSTEM_ID
+type IntelInvest struct {
+        Type          string   `csv:"TYPE"`
+        Date          string   `csv:"DATE"`
+        Ticker        string   `csv:"DATE"`
+        Quantity      string   `csv:"QUANTITY"`
+        Price         FloatCSV `csv:"PRICE"`
+        Fee           string   `csv:"FEE"`
+        Nkd           string   `csv:"NKD"`
+        Nominal       string   `csv:"NOMINAL"`
+        Currency      string   `csv:"CURRENCY"`
+        FeeCurrency   string   `csv:"FEE_CURRENCY"`
+        Note          string   `csv:"NOTE"`
+        LinkId        string   `csv:"LINK_ID"`
+        TradeSystemId string   `csv:"TRADE_SYSTEM_ID"`
+}
+
+// type IntelInvest struct {
+//         Type          string
+//         Date          string
+//         Ticker        string
+//         Quantity      string
+//         Price         FloatCSV
+//         Fee           string
+//         Nkd           string
+//         Nominal       string
+//         Currency      string
+//         FeeCurrency   string
+//         Note          string
+//         LinkId        string
+//         TradeSystemId string
+// }
+
+type Default struct {
+        Company string
+        INN     string
+        Date    string
+}
+
+func main() <span class="cov0" title="0">{
+        in, err := os.Open("transactions-2.csv")
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">defer in.Close()
+
+        transactions := []*Transaction{}
+
+        if err := gocsv.UnmarshalFile(in, &amp;transactions); err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        // for _, v := range []int{0, 11, 63, 122, 953, 3031, 4416, 7182, 7429} {
+        //         fmt.Printf("%+v\n", transactions[v])
+        // }
+
+        // for _, client := range clients {
+        //         if client.Type == "investment" ||
+        //                 client.Type == "collection" ||
+        //                 client.Type == "sale" ||
+        //                 client.Type == "default" ||
+        //                 client.Type == "contract" ||
+        //                 client.Type == "purchase" ||
+        //                 client.Type == "payment" {
+        //                 continue
+        //         }
+        //         fmt.Printf("=%+v\n", client)
+        //         break
+        // }
+        <span class="cov0" title="0">sum := FloatCSV(0)
+        date := ""
+        defaults := make(map[string]Default)
+        converted := make([]IntelInvest, 0, 10)
+        for i := len(transactions) - 1; i &gt;= 0; i-- </span><span class="cov0" title="0">{
+                transaction := transactions[i]
+                // if transaction.Type != "investment" {
+                //         continue
+                // }
+                if transaction.Type == "default" </span><span class="cov0" title="0">{
+                        defaults[transaction.Inn] = Default{
+                                Company: transaction.Company,
+                                Date:    transaction.Date,
+                                INN:     transaction.Inn,
+                        }
+                }</span>
+                <span class="cov0" title="0">if v, ok := convert(*transaction); ok </span><span class="cov0" title="0">{
+                        if v.Type == "INCOME" &amp;&amp; v.Note != "Бонусы" </span><span class="cov0" title="0">{
+                                if v.Date != date || i == 0 </span><span class="cov0" title="0">{
+                                        vSum := v
+                                        if date != "" &amp;&amp; sum != 0 </span><span class="cov0" title="0">{
+                                                vSum.Price = FloatCSV(sum)
+                                        }</span>
+                                        <span class="cov0" title="0">converted = append(converted, vSum)
+                                        date = v.Date
+                                        sum = FloatCSV(0)</span>
+                                }
+                                <span class="cov0" title="0">sum += v.Price</span>
+                        } else<span class="cov0" title="0"> {
+                                converted = append(converted, v)
+                        }</span>
+                }
+                // fmt.Printf("=%+v\n", transaction)
+        }
+        // fmt.Printf("converted: %+v\n", converted)
+        // fmt.Printf("defaults: %+v\n", defaults)
+
+        <span class="cov0" title="0">defSum := make(map[string]float64, len(defaults))
+
+        for _, v := range transactions </span><span class="cov0" title="0">{
+                if _, ok := defaults[v.Inn]; !ok </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+                //                 + contract, purchase
+                // - sale, payment
+
+                <span class="cov0" title="0">switch v.Type </span>{
+                case "contract":<span class="cov0" title="0">
+                        defSum[v.Inn] += v.Out</span>
+                case "purchase":<span class="cov0" title="0">
+                        defSum[v.Inn] += v.Debt</span>
+                case "payment":<span class="cov0" title="0">
+                        defSum[v.Inn] -= v.Debt</span>
+                case "sale":<span class="cov0" title="0">
+                        defSum[v.Inn] -= v.Debt</span>
+                }
+        }
+        // fmt.Printf("defSum: %+v\n", defSum)
+        <span class="cov0" title="0">for _, v := range defaults </span><span class="cov0" title="0">{
+                // fmt.Printf("inn: %s, company: %s, date %s, sum: %0.2f\n", k, v.Company, v.Date, defSum[v.INN])
+                converted = append(converted, MakeII("LOSS", "Дефолт "+v.Company, convertDate(v.Date), defSum[v.INN]))
+        }</span>
+
+        <span class="cov0" title="0">gocsv.SetCSVWriter(func(out io.Writer) *gocsv.SafeCSVWriter </span><span class="cov0" title="0">{
+                csvout := gocsv.NewSafeCSVWriter(csv.NewWriter(out))
+                csvout.Comma = ';'
+                return csvout
+        }</span>)
+        <span class="cov0" title="0">csv, err := gocsv.MarshalStringWithoutHeaders(&amp;converted)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">csv = "#CsvFormatVersion:v1\n" + csv
+        fmt.Println(csv)</span>
+}
+
+func convert(a Transaction) (IntelInvest, bool) <span class="cov0" title="0">{
+        date := convertDate(a.Date)
+        switch a.Type </span>{
+        // 12362 payment
+        // 1219 contract
+        // 715 purchase
+        // 166 investment
+        //  77 sale
+        //  46 default
+        //  26 collection
+        // вводы, выводы, бонусы
+        case "investment":<span class="cov0" title="0">
+                if a.Income &gt;= 0.01 </span><span class="cov0" title="0">{
+                        // fmt.Printf("%+v\n", a)
+                        return MakeII("INCOME", "Бонусы", date, a.Income), true
+                }</span>
+                <span class="cov0" title="0">if a.In &gt; 0 </span><span class="cov0" title="0">{
+                        return MakeII("MONEYDEPOSIT", "", date, a.In), true
+                }</span> else<span class="cov0" title="0"> {
+                        return MakeII("MONEYWITHDRAW", "", date, -a.Out), true
+                }</span>
+        // прибыль
+        case "payment":<span class="cov0" title="0">
+                if a.Income &gt; 0 </span><span class="cov0" title="0">{
+                        return MakeII("INCOME", "Прибыль", date, a.Income), true
+                }</span>
+        // продажа
+        case "sale":<span class="cov0" title="0">
+                if a.Income &gt; 0 </span><span class="cov0" title="0">{
+                        return MakeII("INCOME", "Продажа займа", date, a.Income), true
+                }</span>
+                <span class="cov0" title="0">if a.Income &lt; 0 </span><span class="cov0" title="0">{
+                        return MakeII("LOSS", "Продажа займа", date, a.Income), true
+                }</span>
+        // покупка
+        case "purchase":<span class="cov0" title="0">
+                if a.Income &gt; 0 </span><span class="cov0" title="0">{
+                        return MakeII("INCOME", "Покупка займа", date, a.Income), true
+                }</span>
+                <span class="cov0" title="0">if a.Income &lt; 0 </span><span class="cov0" title="0">{
+                        return MakeII("LOSS", "Покупка займа", date, a.Income), true
+                }</span>
+                // same
+                // 5277,2022-12-08,payment,ИП Шуляка Александр Андреевич,910901600445,27.5,,27.5,0
+                // 5279,2022-12-08,collection,ИП Шуляка Александр Андреевич,910901600445,27.5,,27.5,0
+                // case "collection":
+                //         return MakeII("INCOME", "Возврат долга", date, a.In), true
+        }
+        <span class="cov0" title="0">return IntelInvest{}, false</span>
+}
+
+func MakeII(t, note, date string, price float64) IntelInvest <span class="cov0" title="0">{
+        return IntelInvest{
+                Type:     t,
+                Date:     date,
+                Price:    FloatCSV(price),
+                Currency: "RUB",
+                Note:     note,
+        }
+
+}</span>
+
+func convertDate(in string) string <span class="cov0" title="0">{
+        parseTime, err := time.Parse("2006-01-02", in)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">return parseTime.Format("02.01.2006")</span>
+}
+
+/*
+invest: in - внёс, out - вывел, income - бонус
+contract: out - покупка займа
+payment: in = долг + income
+collection: debt
+default: пустой
+
++ contract, purchase
+- sale
+
+*/
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package http
+
+import (
+        "context"
+        "errors"
+        "fmt"
+        "io"
+        "net/http"
+        "time"
+
+        "github.com/stamm/jetlend/pkg"
+)
+
+const (
+        okCode     = http.StatusOK
+        defaultURL = "https://jetlend.ru/invest/api"
+)
+
+// ErrGetJSON is an error getting json
+var ErrGetJSON = errors.New("can't get json")
+
+type Jetlend struct {
+        Timeout time.Duration
+        URL     string
+}
+
+var _ HTTP = (*Jetlend)(nil)
+
+func NewJetlend(url string, timeout time.Duration) *Jetlend <span class="cov8" title="1">{
+        if url == "" </span><span class="cov8" title="1">{
+                url = defaultURL
+        }</span>
+        <span class="cov8" title="1">return &amp;Jetlend{
+                URL:     url,
+                Timeout: timeout,
+        }</span>
+}
+
+func (j *Jetlend) getJSON(ctx context.Context, client *http.Client, url, sid string) ([]byte, error) <span class="cov8" title="1">{
+        ctx, cancel := context.WithTimeout(ctx, j.Timeout)
+        defer cancel()
+
+        req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+        if err != nil </span><span class="cov8" title="1">{
+                return []byte{}, fmt.Errorf("couldn't create request for url %s: %w", url, err)
+        }</span>
+
+        <span class="cov8" title="1">req.Header.Set("Cookie", "sessionid="+sid)
+        req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:109.0) Gecko/20100101 Firefox/114.0")
+
+        resp, err := client.Do(req)
+        if err != nil </span><span class="cov8" title="1">{
+                return []byte{}, fmt.Errorf("couldn't do request for url %s: %w", url, err)
+        }</span>
+        <span class="cov8" title="1">defer resp.Body.Close()
+
+        if resp.StatusCode != okCode </span><span class="cov8" title="1">{
+                b, _ := io.ReadAll(resp.Body)
+                return []byte{}, fmt.Errorf("response code %d: %s", resp.StatusCode, string(b))
+        }</span>
+
+        <span class="cov8" title="1">return io.ReadAll(resp.Body)</span>
+}
+
+func (j Jetlend) url(uri string) string <span class="cov8" title="1">{
+        return j.URL + "/" + uri
+}</span>
+
+func (j Jetlend) urlExpect(days int) string <span class="cov8" title="1">{
+        return j.url(fmt.Sprintf("portfolio/charts/expected_revenue?size=%d", days))
+}</span>
+
+// ExpectAmount show returns for loans
+func (j Jetlend) ExpectAmount(ctx context.Context, cfg pkg.Config, days int) ([]byte, error) <span class="cov8" title="1">{
+        if len(cfg.Sids) == 0 </span><span class="cov8" title="1">{
+                return []byte{}, errors.New("no config")
+        }</span>
+        <span class="cov8" title="1">body, err := j.getJSON(ctx,
+                http.DefaultClient,
+                j.urlExpect(days),
+                cfg.Sids[0])
+        if err != nil </span><span class="cov8" title="1">{
+                return []byte{}, fmt.Errorf("%w for portfolio/charts/expected_revenue: %w", ErrGetJSON, err)
+        }</span>
+        <span class="cov8" title="1">return body, nil</span>
+}
+
+// func (j Jetlend) LoansPorfolio(ctx context.Context, cfg pkg.Config) error {
+//         var g errgroup.Group
+//         for _, sid := range sids {
+//                 sid := sid
+//                 g.Go(func() error {
+//                         body, err := getJSON(ctx, http.DefaultClient, jetURL("portfolio/distribution"), sid)
+//                         if err != nil {
+//                                 return fmt.Errorf("%w for portfolio/distribution (1): %w", ErrGetJSON, err)
+//                         }
+
+//                         sum, values, err2 := extractLoans(body)
+//                         if err2 != nil {
+//                                 return fmt.Errorf("couldn't extract loans for portfolio/distribution (1): %w", err2)
+//                         }
+
+//                         rep.Mu.Lock()
+//                         rep.Sum += sum
+//                         for k, v := range values {
+//                                 if _, ok := rep.Values[k]; ok {
+//                                         rep.Values[k] += v
+//                                 } else {
+//                                         rep.Values[k] = v
+//                                 }
+//                         }
+//                         rep.Mu.Unlock()
+
+//                         return nil
+//                 })
+//         }
+//         if err := g.Wait(); err != nil {
+//                 return fmt.Errorf("get error for loans: %s", err)
+//         }
+//         return nil
+// }
+
+// func (j Jetlend) Delayed(ctx context.Context, cfg pkg.Config) error {
+//         var g errgroup.Group
+//         for _, sid := range sids {
+//                 sid := sid
+//                 g.Go(func() error {
+//                         body, err := getJSON(ctx, http.DefaultClient, jetURL("portfolio/analytics"), sid)
+//                         if err != nil {
+//                                 return fmt.Errorf("%w for portfolio/analytics (2): %w", ErrGetJSON, err)
+//                         }
+
+//                         delayed, err2 := extractDelayed(body)
+//                         if err2 != nil {
+//                                 return fmt.Errorf("couldn't extract delayed for portfolio/analytics (2): %w", err2)
+//                         }
+
+//                         rep.Mu.Lock()
+//                         // log.Printf("delayed: %.0f\n", delayed)
+//                         rep.Delayed += delayed
+//                         rep.Mu.Unlock()
+
+//                         return nil
+//                 })
+//         }
+
+//         if err := g.Wait(); err != nil {
+//                 return fmt.Errorf("get error for delayed: %s", err)
+//         }
+//         return nil
+// }
+
+// func (j Jetlend) Balance(ctx context.Context, rep *Report, sids []string) error {
+//         var g errgroup.Group
+//         for _, sid := range sids {
+//                 sid := sid
+//                 g.Go(func() error {
+//                         body, err := getJSON(ctx, http.DefaultClient, jetURL("account/details"), sid)
+//                         if err != nil {
+//                                 return fmt.Errorf("%w for account/details (3): %w", ErrGetJSON, err)
+//                         }
+
+//                         reserved, free, err2 := extractBalance(body)
+//                         if err2 != nil {
+//                                 return fmt.Errorf("couldn't extract balance for account/details (3): %w", err2)
+//                         }
+
+//                         rep.Mu.Lock()
+//                         rep.Reserved += reserved
+//                         rep.Free += free
+//                         rep.Mu.Unlock()
+
+//                         return nil
+//                 })
+//         }
+//         if err := g.Wait(); err != nil {
+//                 return fmt.Errorf("get error for balance: %s", err)
+//         }
+
+//         return nil
+// }
+
+// func (j Jetlend) PrimaryMarket(ctx context.Context, rep *Report, sid string) error {
+//         body, err := getJSON(ctx, http.DefaultClient, jetURL("requests/waiting"), sid)
+//         if err != nil {
+//                 return fmt.Errorf("%w for requests/waiting: %w", ErrGetJSON, err)
+//         }
+
+//         requests, err2 := extractRequests(body)
+//         if err2 != nil {
+//                 return fmt.Errorf("couldn't extract requests for requests/waiting: %w", err2)
+//         }
+
+//         rep.Mu.Lock()
+//         rep.Requests = requests
+//         rep.Mu.Unlock()
+
+//         return nil
+// }
+
+// func (j Jetlend) SecondaryMarket(ctx context.Context, rep *Report, sid string) error {
+//         body, err := getJSON(ctx, http.DefaultClient, jetURL("exchange/loans?limit=1000&amp;offset=0&amp;sort_dir=desc&amp;sort_field=ytm"), sid)
+//         if err != nil {
+//                 return fmt.Errorf("%w for exchange/loans: %w", ErrGetJSON, err)
+//         }
+//         // fmt.Printf("body: %s", string(body))
+
+//         secondary, err2 := extractSecondary(body)
+//         if err2 != nil {
+//                 return fmt.Errorf("couldn't extract requests for exchange/loans: %w", err2)
+//         }
+
+//         rep.Mu.Lock()
+//         rep.Secondary = secondary
+//         rep.Mu.Unlock()
+
+//         return nil
+// }
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">//go:build !alt
+
+package pkg
+
+import "math"
+
+func muchBuy(req Request, max, sum float64) (float64, string) <span class="cov8" title="1">{
+        expl := ""
+
+        if (max - sum) &lt; max </span><span class="cov8" title="1">{
+                expl = "✓"
+                if req.InvestingAmount.Float64 &gt; 0 </span><span class="cov0" title="0">{
+                        expl = "-"
+                }</span>
+        }
+        <span class="cov8" title="1">if req.CollectedPercentage &lt; 85 &amp;&amp; req.InvestingAmount.Float64 &gt; 0 </span><span class="cov0" title="0">{
+                expl = "-"
+        }</span>
+        // if invested + reserved more than max sum
+        // or already collected
+        <span class="cov8" title="1">if max-sum &lt;= 0 || req.CollectedPercentage &gt;= 100 </span><span class="cov8" title="1">{
+                return 0, expl
+        }</span>
+
+        <span class="cov8" title="1">buy := 0.
+        // if more than 30%
+        if req.InterestRate &gt;= 0.30 </span><span class="cov8" title="1">{
+                // if sum &lt; 1/2 of max (1500)
+                m := max / 2
+                if sum &lt; m </span><span class="cov8" title="1">{
+                        buy = math.Min(m-sum, m)
+                }</span>
+                <span class="cov8" title="1">return buy, mark(req, max, sum, buy, expl)</span>
+        }
+
+        // if more than a year
+        <span class="cov8" title="1">if req.Term &gt;= 390 </span><span class="cov8" title="1">{
+                // if sum &lt; 1/2 of max (1500)
+                if sum &lt; max </span><span class="cov8" title="1">{
+                        buy = math.Min(max-sum, max)
+                }</span>
+                <span class="cov8" title="1">return buy, mark(req, max, sum, buy, expl)</span>
+        }
+
+        // if sum &lt; max (3000)
+        <span class="cov8" title="1">if sum &lt; max </span><span class="cov8" title="1">{
+                buy = max - sum
+        }</span>
+        <span class="cov8" title="1">return buy, mark(req, max, sum, buy, expl)</span>
+}
+func amountBuySecondary(sec Secondary, max, sum float64) (float64, string) <span class="cov0" title="0">{
+        buy := 0.
+        // if more than 30%
+        if sec.YTM &gt;= 0.30 </span><span class="cov0" title="0">{
+                // if sum &lt; 1/6 of max (1500)
+                m := max / 2
+                if sum &lt; m </span><span class="cov0" title="0">{
+                        buy = math.Min(m-sum, m)
+                }</span>
+                <span class="cov0" title="0">return buy, ""</span>
+        }
+
+        // if more than a year
+        <span class="cov0" title="0">if sec.Term &gt;= 720 </span><span class="cov0" title="0">{
+                // if sum &lt; 1/4 of max (1500)
+                m := max / 2
+                if sum &lt; m </span><span class="cov0" title="0">{
+                        buy = math.Min(m-sum, m)
+                }</span>
+                <span class="cov0" title="0">return buy, ""</span>
+        }
+
+        // if sum &lt; max (3000)
+        <span class="cov0" title="0">if sum &lt; max </span><span class="cov0" title="0">{
+                buy = max - sum
+        }</span>
+        <span class="cov0" title="0">return buy, ""</span>
+}
+
+func mark(req Request, max, sum, buy float64, expl string) string <span class="cov8" title="1">{
+        if buy &lt; 100 || req.CollectedPercentage &lt; 60 || req.CollectedPercentage &gt; 100 </span><span class="cov8" title="1">{
+                return expl
+        }</span>
+        <span class="cov0" title="0">expl += "░"
+        if req.CollectedPercentage &gt; 70 </span><span class="cov0" title="0">{
+                expl += "▒"
+        }</span>
+        <span class="cov0" title="0">if req.CollectedPercentage &gt; 80 </span><span class="cov0" title="0">{
+                expl += "▓"
+        }</span>
+        <span class="cov0" title="0">if req.CollectedPercentage &gt; 90 </span><span class="cov0" title="0">{
+                expl += "█"
+        }</span>
+        <span class="cov0" title="0">return expl</span>
+
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package pkg
+
+import "flag"
+
+type Cfg struct {
+        MinTargetPercent float64 `json:"min_target_percent"`
+        MinTargetSum     float64 `json:"min_target_sum"`
+        MaxTargetPercent float64 `json:"max_target_percent"`
+        MaxTargetSum     float64 `json:"max_target_sum"`
+}
+
+func NewCfg() Cfg <span class="cov0" title="0">{
+        cfg := DefaultCfg()
+        var minTargetPercent = flag.Float64("min-target-percent", -1, "min target: 0.1 - 10%")
+        var minTargetSum = flag.Float64("min-target-sum", -1, "min target sum")
+        var maxTargetPercent = flag.Float64("max-target-percent", -1, "max target: 0.002 - 0.2%")
+        var maxTargetSum = flag.Float64("max-target-sum", -1, "max target sum")
+        flag.Parse()
+        if *minTargetPercent != -1 </span><span class="cov0" title="0">{
+                cfg.MinTargetPercent = *minTargetPercent
+        }</span>
+        <span class="cov0" title="0">if *minTargetSum != -1 </span><span class="cov0" title="0">{
+                cfg.MinTargetSum = *minTargetSum
+        }</span>
+        <span class="cov0" title="0">if *maxTargetPercent != -1 </span><span class="cov0" title="0">{
+                cfg.MaxTargetPercent = *maxTargetPercent
+        }</span>
+        <span class="cov0" title="0">if *maxTargetSum != -1 </span><span class="cov0" title="0">{
+                cfg.MaxTargetSum = *maxTargetSum
+        }</span>
+        <span class="cov0" title="0">return cfg</span>
+}
+func DefaultCfg() Cfg <span class="cov0" title="0">{
+        return Cfg{
+                MinTargetPercent: 0.00206,
+                MinTargetSum:     6001.,
+                MaxTargetPercent: 0.003,
+                MaxTargetSum:     9001.,
+        }
+}</span>
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package pkg
+
+import (
+        "encoding/json"
+        "errors"
+        "fmt"
+        "strings"
+)
+
+var ErrUnmarshal = errors.New("can't unmarshal")
+
+func extractExpect(body []byte) (Expect, error) <span class="cov8" title="1">{
+        var expect Expect
+        err := json.Unmarshal(body, &amp;expect)
+        if err != nil </span><span class="cov8" title="1">{
+                return Expect{}, fmt.Errorf("%w expect: %w", ErrUnmarshal, err)
+        }</span>
+        <span class="cov8" title="1">return expect, nil</span>
+}
+
+func extractLoans(body []byte) (float64, map[string]float64, error) <span class="cov8" title="1">{
+        var distr Distr
+        err := json.Unmarshal(body, &amp;distr)
+        if err != nil </span><span class="cov8" title="1">{
+                return 0., map[string]float64{}, fmt.Errorf("%w loans: %w", ErrUnmarshal, err)
+        }</span>
+
+        <span class="cov8" title="1">sum := float64(0)
+        comp := make(map[string]float64, len(distr.Data))
+        count := make(map[string]int)
+        for _, d := range distr.Data </span><span class="cov8" title="1">{
+                com := companyNorm(d.Company)
+                if comp[com] != 0 </span><span class="cov8" title="1">{
+                        //         log.Printf("spl[0] = %+v\n", spl[0])
+                        if _, ok := count[com]; !ok </span><span class="cov8" title="1">{
+                                count[com] = 2
+                        }</span> else<span class="cov8" title="1"> {
+                                count[com]++
+                        }</span>
+                }
+                <span class="cov8" title="1">comp[com] += d.Debt</span>
+        }
+        // log.Printf("count = %+v\n", count)
+        <span class="cov8" title="1">for _, v := range comp </span><span class="cov8" title="1">{
+                sum += v
+        }</span>
+        <span class="cov8" title="1">return sum, comp, nil</span>
+}
+
+func extractDelayed(body []byte) (float64, error) <span class="cov8" title="1">{
+        var analyt Analytics
+        err := json.Unmarshal(body, &amp;analyt)
+        if err != nil </span><span class="cov8" title="1">{
+                return .0, fmt.Errorf("%w analitics: %w", ErrUnmarshal, err)
+        }</span>
+
+        <span class="cov8" title="1">return analyt.Data.Status.Delayed, nil</span>
+}
+
+func extractBalance(body []byte) (float64, float64, error) <span class="cov8" title="1">{
+        var details Details
+        err := json.Unmarshal(body, &amp;details)
+        if err != nil </span><span class="cov8" title="1">{
+                return .0, .0, fmt.Errorf("%w analitics: %w", ErrUnmarshal, err)
+        }</span>
+
+        <span class="cov8" title="1">return details.Data.Balance.Reserved, details.Data.Balance.Free, nil</span>
+}
+
+func extractRequests(body []byte) ([]Request, error) <span class="cov8" title="1">{
+        var waiting Waiting
+        err := json.Unmarshal(body, &amp;waiting)
+        if err != nil </span><span class="cov8" title="1">{
+                return []Request{}, fmt.Errorf("%w request: %w", ErrUnmarshal, err)
+        }</span>
+
+        <span class="cov8" title="1">return waiting.Requests, nil</span>
+}
+
+func extractSecondary(body []byte) ([]Secondary, int, error) <span class="cov0" title="0">{
+        var secs Secondaries
+        err := json.Unmarshal(body, &amp;secs)
+        if err != nil </span><span class="cov0" title="0">{
+                return []Secondary{}, 0, fmt.Errorf("%w secondary: %w", ErrUnmarshal, err)
+        }</span>
+
+        <span class="cov0" title="0">return secs.Data, secs.Total, nil</span>
+}
+
+func companyNorm(s string) string <span class="cov8" title="1">{
+        return strings.SplitN(s, "-В", 2)[0]
+}</span>
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package pkg
+
+import (
+        "fmt"
+        "math"
+        "os"
+        "sort"
+        "strconv"
+        "strings"
+        "time"
+
+        "github.com/jedib0t/go-pretty/v6/table"
+        "golang.org/x/text/language"
+        "golang.org/x/text/message"
+)
+
+const (
+        // minPercentSecondary = 0.23
+        minPercent = 0.18
+        // maxInvest  = 6_000
+        maxInvest = 0
+)
+
+func pr(rep *Report, terminal, cli bool) string <span class="cov0" title="0">{
+        var sb strings.Builder
+        if !terminal </span><span class="cov0" title="0">{
+                // sb.WriteString("&lt;pre&gt;\n")
+                sb.WriteString("```\n")
+        }</span>
+        <span class="cov0" title="0">p := message.NewPrinter(language.Russian)
+        l := float64(len(rep.Values))
+        values := make([]float64, 0, len(rep.Values))
+        for _, v := range rep.Values </span><span class="cov0" title="0">{
+                values = append(values, v)
+        }</span>
+        <span class="cov0" title="0">sort.Float64s(values)
+        sum := rep.Sum + rep.Reserved + rep.Free
+
+        sb.WriteString(fmt.Sprintf("total    = %s\ninvested = %s (%0.1f%%), len = %0.0f, %0.3f%%\ndelayed  = %s (%0.1f%%)\nreserved = %s (%0.1f%%)\nfree     = %s (%0.1f%%)\nindex    = %0.3f%%, %0.2f, %0.3f\n",
+                p.Sprintf("%0.f", sum),
+                p.Sprintf("%0.f", rep.Sum), rep.Sum/sum*percent, l, 100./float64(l),
+                p.Sprintf("%0.f", rep.Delayed), rep.Delayed/sum*percent,
+                p.Sprintf("%0.f", rep.Reserved), rep.Reserved/sum*percent,
+                p.Sprintf("%0.f", rep.Free), rep.Free/sum*percent,
+                index(rep.Values)*100, math.Sqrt(l*0.02*(1-0.02)), math.Sqrt(0.02*(1-0.02)/l)))
+
+        // maxTarget := sum*target - 500
+        // maxTarget := rep.Sum * maxTargetPercent
+        maxTarget := maxTargetSum
+        count := 0
+        countMax := 0
+        keys := make([]string, 0, len(rep.Values))
+        for key, v := range rep.Values </span><span class="cov0" title="0">{
+                minTarget := minTargetSum
+                // minTarget := sum*minTargetPercent
+                if v &gt;= minTarget &amp;&amp; v &lt;= maxTarget </span><span class="cov0" title="0">{
+                        count++
+                }</span>
+                <span class="cov0" title="0">if v &gt; maxTarget </span><span class="cov0" title="0">{
+                        countMax++
+                }</span>
+                <span class="cov0" title="0">if false &amp;&amp; v &lt;= maxTarget/2 </span><span class="cov0" title="0">{
+                        // if v &lt;= 8_500 {
+                        continue</span>
+                }
+                <span class="cov0" title="0">keys = append(keys, key)</span>
+        }
+
+        <span class="cov0" title="0">sort.SliceStable(keys, func(i, j int) bool </span><span class="cov0" title="0">{
+                return rep.Values[keys[i]] &lt; rep.Values[keys[j]]
+        }</span>)
+
+        <span class="cov0" title="0">sb.WriteString(
+                fmt.Sprintf("min target: %s (%.2f%%)\ncount: %d\nmax target: %s (%.2f%%)\ncount :%d\n",
+                        p.Sprintf("%05.f", minTargetSum),
+                        minTargetSum/sum*100,
+                        count,
+                        p.Sprintf("%05.f", maxTarget),
+                        maxTarget/sum*100,
+                        countMax))
+        for _, v := range keys </span><span class="cov0" title="0">{
+                if rep.Values[v] &gt; maxTarget </span><span class="cov0" title="0">{
+                        sb.WriteString(p.Sprintf("%s %s \n", p.Sprintf("%05.f", rep.Values[v]), v))
+                }</span>
+        }
+        // for _, q := range []int{50, 75, 90, 95, 96, 97, 98, 99, 100} {
+        <span class="cov0" title="0">for _, q := range []float64{50, 75, 90, 95, 99, 99.5, 99.9, 100} </span><span class="cov0" title="0">{
+                c := int(math.Round(l*q/percent)) - 1
+                if c &gt;= int(l) </span><span class="cov0" title="0">{
+                        c = int(l) - 1
+                }</span>
+                <span class="cov0" title="0">proc := values[c] / rep.Sum
+
+                sb.WriteString(fmt.Sprintf("%5.1fq c=%4d(%4d)  %s  %0.2f%%",
+                        q, c+1, int(l)-c-1, p.Sprintf("%6.f", values[c]), proc*100.0))
+
+                if values[c] &gt;= maxTarget </span><span class="cov0" title="0">{
+                        if terminal </span><span class="cov0" title="0">{
+                                sb.WriteString("\033[31m")
+                        }</span>
+                        <span class="cov0" title="0">sb.WriteString(fmt.Sprintf(" &gt; %0.1f%%", maxTarget/sum*100))</span>
+                        // } else if proc &gt;= minTargetPercent+0.0001 {
+                        //         if terminal {
+                        //                 sb.WriteString("\033[31m")
+                        //         }
+                        //         sb.WriteString(fmt.Sprintf(" &gt; %0.1f%%", minTargetPercent*100))
+                }
+                <span class="cov0" title="0">if terminal </span><span class="cov0" title="0">{
+                        sb.WriteString("\033[0m")
+                }</span>
+                <span class="cov0" title="0">sb.WriteString("\n")</span>
+        }
+        <span class="cov0" title="0">sort.Slice(rep.Requests, func(i, j int) bool </span><span class="cov0" title="0">{
+                if rep.Requests[i].InterestRate == rep.Requests[j].InterestRate </span><span class="cov0" title="0">{
+                        return rep.Requests[i].Company &lt; rep.Requests[j].Company
+                }</span>
+                <span class="cov0" title="0">return rep.Requests[i].InterestRate &gt; rep.Requests[j].InterestRate</span>
+        })
+
+        <span class="cov0" title="0">maxStr, ok := os.LookupEnv("JETLEND_MAX")
+        if !ok </span><span class="cov0" title="0">{
+                maxStr = "0"
+        }</span>
+        <span class="cov0" title="0">max, err := strconv.Atoi(maxStr)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">if max == 0 </span><span class="cov0" title="0">{
+                max = int(minTargetSum)
+        }</span>
+        <span class="cov0" title="0">sb.WriteString(fmt.Sprintf("max invest sum: %s\n",
+                p.Sprintf("%d", max)))
+        if !cli </span><span class="cov0" title="0">{
+                sb.WriteString(`✓ already have enough sum
+- need to cancel reserved
+| more than 60% collected
+`)
+        }</span>
+        <span class="cov0" title="0">totalBuy := 0
+
+        t := table.NewWriter()
+        t.SetOutputMirror(&amp;sb)
+        t.AppendHeader(table.Row{"!", "Buy", "Reserved", "Company", "Percent", "Action", "Sum", "Collected", "Total", "Days", "Rating"})
+        separate := true
+        for _, req := range rep.Requests </span><span class="cov0" title="0">{
+                if req.InterestRate &lt; minPercent </span><span class="cov0" title="0">{
+                        if separate </span><span class="cov0" title="0">{
+                                t.AppendSeparator()
+                                separate = false
+                        }</span>
+                }
+
+                <span class="cov0" title="0">if req.InterestRate &lt; minPercent &amp;&amp; req.CollectedPercentage &lt; 80 </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">if req.CollectedPercentage &gt;= 100 </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+                <span class="cov0" title="0">comp := companyNorm(req.LoanName)
+
+                sum := 0.
+                if v, ok := rep.Values[comp]; ok </span><span class="cov0" title="0">{
+                        sum += v
+                }</span>
+                <span class="cov0" title="0">sum += req.InvestingAmount.Float64
+                // if comp == "СИМБИОЗ" {
+                //         log.Printf("comp %s, req: %+v", comp, req)
+                // }
+                s := ""
+
+                if math.Abs(float64(max)-sum) &lt; 100 </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">if int(sum) &lt; max </span><span class="cov0" title="0">{
+                        // if terminal {
+                        //         sb.WriteString("\033[32m")
+                        // }
+                        s = "buy"
+                }</span> else<span class="cov0" title="0"> if int(sum) &gt; max </span><span class="cov0" title="0">{
+                        // if terminal {
+                        //         sb.WriteString("\033[31m")
+                        // }
+                        s = "sell"
+                }</span>
+                <span class="cov0" title="0">buyFloat, expl := muchBuy(req, float64(max), sum)
+                buy := round(buyFloat)
+                totalBuy += buy
+                // expl := ""
+                // if max-int(sum) &gt; int(0.75*float64(max)) &amp;&amp;
+                //         req.Term &lt; 390 &amp;&amp;
+                //         req.InterestRate &lt; 0.3 &amp;&amp;
+                //         req.CollectedPercentage &lt; 100 &amp;&amp;
+                //         req.Rating != "CCC" &amp;&amp;
+                //         req.Amount.Float64 &lt;= 2_500_000 {
+                //         expl = "$"
+                // }
+                if s != "" </span><span class="cov0" title="0">{
+                        t.AppendRows([]table.Row{
+                                {expl, buy, req.InvestingAmount.Float64, comp, fmt.Sprintf("%2.1f%%", req.InterestRate*100), s, int(sum),
+                                        int(req.CollectedPercentage),
+                                        fmt.Sprintf("%1.1f", req.Amount.Float64/1_000_000),
+                                        fmt.Sprintf("%d", req.Term),
+                                        req.Rating,
+                                },
+                        })
+                }</span>
+        }
+        <span class="cov0" title="0">t.AppendSeparator()
+        t.AppendRows([]table.Row{
+                {"", totalBuy},
+        })
+        // t.SetStyle(table.StyleColoredBright)
+        if !cli </span><span class="cov0" title="0">{
+                t.Render()
+        }</span>
+        <span class="cov0" title="0">if terminal </span><span class="cov0" title="0">{
+                sb.WriteString("\033[0m")
+        }</span>
+
+        <span class="cov0" title="0">if !terminal </span><span class="cov0" title="0">{
+                sb.WriteString("```\n")
+                // sb.WriteString("&lt;/pre&gt;\n")
+        }</span>
+        <span class="cov0" title="0">return sb.String()</span>
+}
+
+func prExpect(exp Expect, terminal bool) string <span class="cov0" title="0">{
+        var sb strings.Builder
+        p := message.NewPrinter(language.Russian)
+
+        if !terminal </span><span class="cov0" title="0">{
+                sb.WriteString("```\n")
+        }</span>
+
+        <span class="cov0" title="0">sum := 0.
+        for _, d := range exp.Data </span><span class="cov0" title="0">{
+                sum += d.Amount
+                tm := time.Unix(d.Date/1_000, 0)
+                sb.WriteString(fmt.Sprintf("%02d: %s\n", tm.Day(),
+                        p.Sprintf("%7.f", d.Amount)))
+        }</span>
+        <span class="cov0" title="0">sb.WriteString(fmt.Sprintf("su: %s\n", p.Sprintf("%7.f", sum)))
+        if !terminal </span><span class="cov0" title="0">{
+                sb.WriteString("```\n")
+                // sb.WriteString("&lt;/pre&gt;\n")
+        }</span>
+        <span class="cov0" title="0">return sb.String()</span>
+}
+
+// Herfindahl–Hirschman index
+func index(values map[string]float64) float64 <span class="cov0" title="0">{
+        sum := 0.
+        for _, v := range values </span><span class="cov0" title="0">{
+                sum += v
+        }</span>
+
+        <span class="cov0" title="0">s := 0.
+        for _, v := range values </span><span class="cov0" title="0">{
+                s += v / sum * v / sum
+        }</span>
+        <span class="cov0" title="0">return s</span>
+}
+
+func round(buy float64) int <span class="cov0" title="0">{
+        if int(buy)%100 &gt; 0 </span><span class="cov0" title="0">{
+                return int(buy) - int(buy)%100
+        }</span>
+        <span class="cov0" title="0">return int(buy)</span>
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">package pkg
+
+import (
+        "fmt"
+        "log"
+        "math"
+        "os"
+        "sort"
+        "strconv"
+        "strings"
+)
+
+func needAction(rep *Report, terminal, cli bool) (string, bool) <span class="cov0" title="0">{
+        var sb strings.Builder
+        if !terminal </span><span class="cov0" title="0">{
+                sb.WriteString("```\n")
+        }</span>
+        // p := message.NewPrinter(language.Russian)
+
+        <span class="cov0" title="0">sort.Slice(rep.Requests, func(i, j int) bool </span><span class="cov0" title="0">{
+                if rep.Requests[i].InterestRate == rep.Requests[j].InterestRate </span><span class="cov0" title="0">{
+                        return rep.Requests[i].Company &lt; rep.Requests[j].Company
+                }</span>
+                <span class="cov0" title="0">return rep.Requests[i].InterestRate &gt; rep.Requests[j].InterestRate</span>
+        })
+
+        <span class="cov0" title="0">maxStr, ok := os.LookupEnv("JETLEND_MAX")
+        if !ok </span><span class="cov0" title="0">{
+                maxStr = "0"
+        }</span>
+        <span class="cov0" title="0">max, err := strconv.Atoi(maxStr)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">if max == 0 </span><span class="cov0" title="0">{
+                max = int(minTargetSum)
+        }</span>
+
+        <span class="cov0" title="0">totalBuy := 0
+        count := 0
+        separate := true
+        for _, req := range rep.Requests </span><span class="cov0" title="0">{
+                if req.InterestRate &lt; minPercent </span><span class="cov0" title="0">{
+                        if separate </span><span class="cov0" title="0">{
+                                sb.WriteString(strings.Repeat("-", 20) + "\n")
+                                separate = false
+                        }</span>
+                }
+
+                // log.Printf("req.InterestRate = %f, req.CollectedPercentage = %f\n", req.InterestRate, req.CollectedPercentage)
+                <span class="cov0" title="0">if req.CollectedPercentage &gt;= 100 </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">comp := companyNorm(req.LoanName)
+
+                sum := 0.
+                if v, ok := rep.Values[comp]; ok </span><span class="cov0" title="0">{
+                        sum += v
+                }</span>
+                <span class="cov0" title="0">sum += req.InvestingAmount.Float64
+
+                if math.Abs(float64(max)-sum) &lt; 100 </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">buyFloat, expl := muchBuy(req, float64(max), sum)
+                buy := round(buyFloat)
+                if buy &lt;= 0 &amp;&amp; expl != "-" </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+                <span class="cov0" title="0">if expl != "-" &amp;&amp; req.CollectedPercentage &lt;= 80 </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+                <span class="cov0" title="0">totalBuy += buy
+                count++
+                sb.WriteString(fmt.Sprintf("%s, %d, %.0f, %s, %s, %d, %d%%, %s mln, %s months, %s\n",
+                        expl,
+                        buy,
+                        req.InvestingAmount.Float64,
+                        comp, fmt.Sprintf("%2.1f%%", req.InterestRate*100), int(sum),
+                        int(req.CollectedPercentage),
+                        fmt.Sprintf("%1.1f", req.Amount.Float64/1_000_000),
+                        fmt.Sprintf("%d", req.Term/30),
+                        req.Rating,
+                ))</span>
+        }
+        <span class="cov0" title="0">sb.WriteString(fmt.Sprintf("total to buy : %d\n", totalBuy))
+        if terminal </span><span class="cov0" title="0">{
+                sb.WriteString("\033[0m")
+        }</span>
+
+        <span class="cov0" title="0">if !terminal </span><span class="cov0" title="0">{
+                sb.WriteString("```\n")
+        }</span>
+        <span class="cov0" title="0">log.Printf("count = %d\n", count)
+        return sb.String(), count &gt; 0</span>
+}
+</pre>
+		
+		<pre class="file" id="file9" style="display: none">package pkg
+
+import (
+        "fmt"
+        "log"
+        "math"
+        "os"
+        "sort"
+        "strconv"
+        "strings"
+)
+
+func needSecondary(rep *Report, terminal, cli bool) (string, bool) <span class="cov0" title="0">{
+        var sb strings.Builder
+        if !terminal </span><span class="cov0" title="0">{
+                sb.WriteString("```\n")
+        }</span>
+        // p := message.NewPrinter(language.Russian)
+
+        <span class="cov0" title="0">sort.Slice(rep.Secondary, func(i, j int) bool </span><span class="cov0" title="0">{
+                if rep.Secondary[i].YTM == rep.Secondary[j].YTM </span><span class="cov0" title="0">{
+                        return rep.Secondary[i].Company &lt; rep.Secondary[j].Company
+                }</span>
+                <span class="cov0" title="0">return rep.Secondary[i].YTM &gt; rep.Secondary[j].YTM</span>
+        })
+
+        <span class="cov0" title="0">maxStr, ok := os.LookupEnv("JETLEND_MAX")
+        if !ok </span><span class="cov0" title="0">{
+                maxStr = "0"
+        }</span>
+        <span class="cov0" title="0">max, err := strconv.Atoi(maxStr)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">if max == 0 </span><span class="cov0" title="0">{
+                max = int(minTargetSum)
+        }</span>
+
+        <span class="cov0" title="0">totalBuy := 0
+        count := 0
+        // separate := true
+        for _, sec := range rep.Secondary </span><span class="cov0" title="0">{
+                if sec.Status == "delayed" </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">if sec.TermLeft &lt; 60 || float64(sec.TermLeft)/float64(sec.Term) &lt; 0.3 </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+                <span class="cov0" title="0">if sec.FinancialDiscipline &lt;= 0.99 </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">if sec.PrincipalDebt &lt;= 200 </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">if sec.YTM &lt; minPercent </span><span class="cov0" title="0">{
+                        continue</span>
+                        // if separate {
+                        //         sb.WriteString(strings.Repeat("-", 20) + "\n")
+                        //         separate = false
+                        // }
+                }
+
+                // log.Printf("sec.InterestRate = %f, sec.CollectedPercentage = %f\n", sec.InterestRate, sec.CollectedPercentage)
+
+                <span class="cov0" title="0">comp := companyNorm(sec.LoanName)
+
+                sum := 0.
+                if v, ok := rep.Values[comp]; ok </span><span class="cov0" title="0">{
+                        sum += v
+                }</span>
+
+                <span class="cov0" title="0">if math.Abs(float64(max)-sum) &lt; 100 </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">buyFloat, expl := amountBuySecondary(sec, float64(max), sum)
+                buy := round(buyFloat)
+                if buy &lt;= 0 &amp;&amp; expl != "-" </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+                <span class="cov0" title="0">if buy &lt;= 200 </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                // if expl != "-" {
+                //         continue
+                // }
+                <span class="cov0" title="0">totalBuy += buy
+                count++
+                sb.WriteString(fmt.Sprintf("%d, %.0f, %.1f, %s, %s, %d, %d, %d months, %s, %0.2f\n",
+                        // expl,
+                        buy, sec.PrincipalDebt,
+                        sec.MinPrice*100,
+                        comp,
+                        fmt.Sprintf("%2.1f%%", sec.YTM*100),
+                        int(sum),
+                        sec.TermLeft/30, sec.Term/30,
+                        sec.Rating,
+                        sec.FinancialDiscipline,
+                ))</span>
+        }
+        <span class="cov0" title="0">sb.WriteString(fmt.Sprintf("total to buy : %d\n", totalBuy))
+        if terminal </span><span class="cov0" title="0">{
+                sb.WriteString("\033[0m")
+        }</span>
+
+        <span class="cov0" title="0">if !terminal </span><span class="cov0" title="0">{
+                sb.WriteString("```\n")
+        }</span>
+        <span class="cov0" title="0">log.Printf("count = %d\n", count)
+        return sb.String(), count &gt; 0</span>
+}
+</pre>
+		
+		<pre class="file" id="file10" style="display: none">package pkg
+
+import (
+        "context"
+        "errors"
+        "fmt"
+        "io"
+        "net/http"
+        "time"
+
+        "log/slog"
+
+        "golang.org/x/sync/errgroup"
+)
+
+const (
+        // target    = 0.0027
+        minTargetPercent = 0.00206
+        minTargetSum     = 3_901.
+        maxTargetPercent = 0.003
+        maxTargetSum     = 4_001.
+        okCode           = 200
+        percent          = 100
+        timeout          = 20 * time.Second
+)
+
+type Config struct {
+        Sids     []string
+        Terminal bool
+}
+type HTTP interface {
+        ExpectAmount(ctx context.Context, cfg Config, days int) (string, error)
+        LoansPorfolio(ctx context.Context, cfg Config) (string, error)
+        Delayed(ctx context.Context, cfg Config) (int, error)
+        Balance(ctx context.Context, cfg Config) (int, int, error)
+        PrimaryMarket(ctx context.Context, cfg Config) (string, error)
+        SecondaryMarket(ctx context.Context, cfg Config) (string, error)
+}
+
+// ErrGetJSON is an error getting json
+var ErrGetJSON = errors.New("can't get json")
+
+// ExpectAmount show returns for loans
+func ExpectAmount(ctx context.Context, sids []string, terminal bool, days int) (string, error) <span class="cov0" title="0">{
+        body, err := getJSON(ctx, http.DefaultClient, jetURL(fmt.Sprintf("portfolio/charts/expected_revenue?size=%d", days)), sids[0])
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("%w for portfolio/charts/expected_revenue: %w", ErrGetJSON, err)
+        }</span>
+        <span class="cov0" title="0">exp, err := extractExpect(body)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("for extract: %w", err)
+        }</span>
+        <span class="cov0" title="0">return prExpect(exp, terminal), nil</span>
+}
+
+func loans(ctx context.Context, rep *Report, sids []string) error <span class="cov0" title="0">{
+        var g errgroup.Group
+        for _, sid := range sids </span><span class="cov0" title="0">{
+                sid := sid
+                g.Go(func() error </span><span class="cov0" title="0">{
+                        body, err := getJSON(ctx, http.DefaultClient, jetURL("portfolio/distribution"), sid)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("%w for portfolio/distribution (1): %w", ErrGetJSON, err)
+                        }</span>
+
+                        <span class="cov0" title="0">sum, values, err2 := extractLoans(body)
+                        if err2 != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("couldn't extract loans for portfolio/distribution (1): %w", err2)
+                        }</span>
+
+                        <span class="cov0" title="0">rep.Mu.Lock()
+                        rep.Sum += sum
+                        for k, v := range values </span><span class="cov0" title="0">{
+                                if _, ok := rep.Values[k]; ok </span><span class="cov0" title="0">{
+                                        rep.Values[k] += v
+                                }</span> else<span class="cov0" title="0"> {
+                                        rep.Values[k] = v
+                                }</span>
+                        }
+                        <span class="cov0" title="0">rep.Mu.Unlock()
+
+                        return nil</span>
+                })
+        }
+        <span class="cov0" title="0">if err := g.Wait(); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("get error for loans: %s", err)
+        }</span>
+        <span class="cov0" title="0">return nil</span>
+}
+
+func delayed(ctx context.Context, rep *Report, sids []string) error <span class="cov0" title="0">{
+        var g errgroup.Group
+        for _, sid := range sids </span><span class="cov0" title="0">{
+                sid := sid
+                g.Go(func() error </span><span class="cov0" title="0">{
+                        body, err := getJSON(ctx, http.DefaultClient, jetURL("portfolio/analytics"), sid)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("%w for portfolio/analytics (2): %w", ErrGetJSON, err)
+                        }</span>
+
+                        <span class="cov0" title="0">delayed, err2 := extractDelayed(body)
+                        if err2 != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("couldn't extract delayed for portfolio/analytics (2): %w", err2)
+                        }</span>
+
+                        <span class="cov0" title="0">rep.Mu.Lock()
+                        // log.Printf("delayed: %.0f\n", delayed)
+                        rep.Delayed += delayed
+                        rep.Mu.Unlock()
+
+                        return nil</span>
+                })
+        }
+
+        <span class="cov0" title="0">if err := g.Wait(); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("get error for delayed: %s", err)
+        }</span>
+        <span class="cov0" title="0">return nil</span>
+}
+
+func balance(ctx context.Context, rep *Report, sids []string) error <span class="cov0" title="0">{
+        var g errgroup.Group
+        for _, sid := range sids </span><span class="cov0" title="0">{
+                sid := sid
+                g.Go(func() error </span><span class="cov0" title="0">{
+                        body, err := getJSON(ctx, http.DefaultClient, jetURL("account/details"), sid)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("%w for account/details (3): %w", ErrGetJSON, err)
+                        }</span>
+
+                        <span class="cov0" title="0">reserved, free, err2 := extractBalance(body)
+                        if err2 != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("couldn't extract balance for account/details (3): %w", err2)
+                        }</span>
+
+                        <span class="cov0" title="0">rep.Mu.Lock()
+                        rep.Reserved += reserved
+                        rep.Free += free
+                        rep.Mu.Unlock()
+
+                        return nil</span>
+                })
+        }
+        <span class="cov0" title="0">if err := g.Wait(); err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("get error for balance: %s", err)
+        }</span>
+
+        <span class="cov0" title="0">return nil</span>
+}
+
+func requests(ctx context.Context, rep *Report, sid string) error <span class="cov0" title="0">{
+        body, err := getJSON(ctx, http.DefaultClient, jetURL("requests/waiting"), sid)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("%w for requests/waiting: %w", ErrGetJSON, err)
+        }</span>
+
+        <span class="cov0" title="0">requests, err2 := extractRequests(body)
+        if err2 != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("couldn't extract requests for requests/waiting: %w", err2)
+        }</span>
+
+        <span class="cov0" title="0">rep.Mu.Lock()
+        rep.Requests = requests
+        rep.Mu.Unlock()
+        // fmt.Printf("%+v", requests)
+
+        return nil</span>
+}
+
+func secondary(ctx context.Context, rep *Report, sid string) error <span class="cov0" title="0">{
+        all := make([]Secondary, 0)
+
+        offset := 0
+        limit := 100
+        for </span><span class="cov0" title="0">{
+                uri := fmt.Sprintf("exchange/loans?limit=%d&amp;offset=%d&amp;sort_dir=desc&amp;sort_field=ytm", limit, offset)
+                slog.Info(uri)
+                body, err := getJSON(ctx, http.DefaultClient, jetURL(
+                        uri,
+                ), sid)
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("%w for exchange/loans: %w", ErrGetJSON, err)
+                }</span>
+                // fmt.Printf("body: %s", string(body))
+
+                <span class="cov0" title="0">secondary, total, err2 := extractSecondary(body)
+                if err2 != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("couldn't extract requests for exchange/loans: %w", err2)
+                }</span>
+                <span class="cov0" title="0">all = append(all, secondary...)
+                if offset+limit &gt; total || secondary[0].YTM &lt; 0.18 </span><span class="cov0" title="0">{
+                        break</span>
+                }
+                <span class="cov0" title="0">offset += limit</span>
+        }
+
+        <span class="cov0" title="0">rep.Mu.Lock()
+        rep.Secondary = all
+        rep.Mu.Unlock()
+
+        return nil</span>
+}
+
+// Run make stats
+func Run(ctx context.Context, sids []string, terminal, cli bool) (string, error) <span class="cov0" title="0">{
+        slog.Info("Start")
+        var (
+                rep Report
+                g   errgroup.Group
+        )
+        rep.Values = make(map[string]float64, 0)
+
+        g.Go(func() error </span><span class="cov0" title="0">{
+                return loans(ctx, &amp;rep, sids)
+        }</span>)
+
+        <span class="cov0" title="0">g.Go(func() error </span><span class="cov0" title="0">{
+                return delayed(ctx, &amp;rep, sids)
+        }</span>)
+
+        <span class="cov0" title="0">g.Go(func() error </span><span class="cov0" title="0">{
+                return balance(ctx, &amp;rep, sids)
+        }</span>)
+
+        <span class="cov0" title="0">g.Go(func() error </span><span class="cov0" title="0">{
+                sid := sids[0]
+                if len(sids) &gt; 1 </span><span class="cov0" title="0">{
+                        sid = sids[1]
+                }</span>
+                <span class="cov0" title="0">return requests(ctx, &amp;rep, sid)</span>
+        })
+
+        // g.Go(func() error {
+        //         sid := sids[0]
+        //         if len(sids) &gt; 1 {
+        //                 sid = sids[1]
+        //         }
+        //         return secondary(ctx, &amp;rep, sid)
+        // })
+
+        <span class="cov0" title="0">if err := g.Wait(); err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">return pr(&amp;rep, terminal, cli), nil</span>
+}
+
+// WhatBuy every hour
+func WhatBuy(ctx context.Context, sids []string, terminal, cli bool) (string, bool, error) <span class="cov0" title="0">{
+        slog.Info("Start what to buy")
+        var (
+                rep Report
+                g   errgroup.Group
+        )
+        rep.Values = make(map[string]float64, 0)
+
+        g.Go(func() error </span><span class="cov0" title="0">{
+                return loans(ctx, &amp;rep, sids)
+        }</span>)
+
+        <span class="cov0" title="0">g.Go(func() error </span><span class="cov0" title="0">{
+                sid := sids[0]
+                if len(sids) &gt; 1 </span><span class="cov0" title="0">{
+                        sid = sids[1]
+                }</span>
+                <span class="cov0" title="0">return requests(ctx, &amp;rep, sid)</span>
+        })
+
+        <span class="cov0" title="0">if err := g.Wait(); err != nil </span><span class="cov0" title="0">{
+                return "", false, err
+        }</span>
+
+        <span class="cov0" title="0">s, have := needAction(&amp;rep, terminal, cli)
+        return s, have, nil</span>
+}
+
+// SecondaryMarket
+func SecondaryMarket(ctx context.Context, sids []string, terminal, cli bool) (string, bool, error) <span class="cov0" title="0">{
+        slog.Info("Start what to buy")
+        var (
+                rep Report
+                g   errgroup.Group
+        )
+        rep.Values = make(map[string]float64, 0)
+
+        g.Go(func() error </span><span class="cov0" title="0">{
+                return loans(ctx, &amp;rep, sids)
+        }</span>)
+
+        // g.Go(func() error {
+        //         sid := sids[0]
+        //         if len(sids) &gt; 1 {
+        //                 sid = sids[1]
+        //         }
+        //         return requests(ctx, &amp;rep, sid)
+        // })
+
+        <span class="cov0" title="0">g.Go(func() error </span><span class="cov0" title="0">{
+                sid := sids[0]
+                if len(sids) &gt; 1 </span><span class="cov0" title="0">{
+                        sid = sids[1]
+                }</span>
+                <span class="cov0" title="0">return secondary(ctx, &amp;rep, sid)</span>
+        })
+
+        <span class="cov0" title="0">if err := g.Wait(); err != nil </span><span class="cov0" title="0">{
+                return "", false, err
+        }</span>
+
+        <span class="cov0" title="0">s, have := needSecondary(&amp;rep, terminal, cli)
+        return s, have, nil</span>
+}
+
+func getJSON(ctx context.Context, client *http.Client, url, sid string) ([]byte, error) <span class="cov8" title="1">{
+        ctx, cancel := context.WithTimeout(ctx, timeout)
+        defer cancel()
+
+        req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+        if err != nil </span><span class="cov0" title="0">{
+                return []byte{}, fmt.Errorf("couldn't create request for url %s: %w", url, err)
+        }</span>
+
+        <span class="cov8" title="1">req.Header.Set("Cookie", "sessionid="+sid)
+        req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:109.0) Gecko/20100101 Firefox/114.0")
+
+        resp, err := client.Do(req)
+        if err != nil </span><span class="cov0" title="0">{
+                return []byte{}, fmt.Errorf("couldn't do request for url %s: %w", url, err)
+        }</span>
+        <span class="cov8" title="1">defer resp.Body.Close()
+
+        if resp.StatusCode != okCode </span><span class="cov8" title="1">{
+                b, _ := io.ReadAll(resp.Body)
+                return []byte{}, fmt.Errorf("response code %d: %s", resp.StatusCode, string(b))
+        }</span>
+
+        <span class="cov8" title="1">return io.ReadAll(resp.Body)</span>
+}
+
+func jetURL(uri string) string <span class="cov8" title="1">{
+        return "https://jetlend.ru/invest/api/" + uri
+}</span>
+</pre>
+		
+		<pre class="file" id="file11" style="display: none">package pkg
+
+import (
+        "encoding/json"
+        "errors"
+        "sync"
+)
+
+type Distr struct {
+        Data []Data `json:"data"`
+}
+type Data struct {
+        Debt    float64 `json:"principal_debt"`
+        LoadID  uint    `json:"loan_id"`
+        Company string  `json:"company"`
+}
+
+type Analytics struct {
+        Data DataAn `json:"data"`
+}
+type DataAn struct {
+        Status Status `json:"status"`
+}
+type Status struct {
+        Delayed float64 `json:"delayed"`
+}
+type Details struct {
+        Data DataDet `json:"data"`
+}
+type DataDet struct {
+        Balance Balance `json:"balance"`
+}
+type Balance struct {
+        Reserved float64 `json:"reserved"`
+        Free     float64 `json:"free"`
+}
+
+type Report struct {
+        Sum       float64
+        Values    map[string]float64
+        Delayed   float64
+        Reserved  float64
+        Free      float64
+        Requests  []Request
+        Secondary []Secondary
+        Mu        sync.Mutex
+}
+
+func (r *Report) WithMutex(f func(r *Report)) <span class="cov0" title="0">{
+        r.Mu.Lock()
+        f(r)
+        r.Mu.Unlock()
+}</span>
+
+type Expect struct {
+        Data []ExpectData `json:"data"`
+}
+type ExpectData struct {
+        Date   int64   `json:"date"`
+        Amount float64 `json:"amount"`
+}
+
+type Waiting struct {
+        Requests []Request `json:"requests"`
+}
+type Request struct {
+        Amount              CustomFloat64 `json:"amount"`
+        InterestRate        float64       `json:"interest_rate"`
+        CollectedPercentage float64       `json:"collected_percentage"`
+        InvestingAmount     CustomFloat64 `json:"investing_amount"`
+        Rating              string        `json:"rating"`
+        LoanName            string        `json:"loan_name"`
+        Company             string        `json:"company"`
+        Term                int           `json:"term"`
+}
+
+type Secondaries struct {
+        Data  []Secondary `json:"data"`
+        Total int         `json:"total"`
+}
+type Secondary struct {
+        Company             string        `json:"company"`
+        LoanName            string        `json:"loan_name"`
+        Term                int           `json:"term"`
+        TermLeft            int           `json:"term_left"`
+        InterestRate        float64       `json:"interest_rate"`
+        YTM                 float64       `json:"ytm"`
+        Rating              string        `json:"rating"`
+        Progress            float64       `json:"progress"`
+        PrincipalDebt       float64       `json:"principal_debt"`
+        InvestedCompanyDebt CustomFloat64 `json:"invested_company_debt"`
+        MinPrice            float64       `json:"min_price"`
+        FinancialDiscipline float64       `json:"financial_discipline"`
+        Status              string        `json:"status"`
+        // Amount              CustomFloat64 `json:"amount"`
+}
+
+type CustomFloat64 struct {
+        Float64 float64
+}
+
+func (cf *CustomFloat64) UnmarshalJSON(data []byte) error <span class="cov0" title="0">{
+        if data[0] == 34 </span><span class="cov0" title="0">{
+                err := json.Unmarshal(data[1:len(data)-1], &amp;cf.Float64)
+                if err != nil </span><span class="cov0" title="0">{
+                        return errors.New("CustomFloat64: UnmarshalJSON: " + err.Error())
+                }</span>
+        } else<span class="cov0" title="0"> {
+                err := json.Unmarshal(data, &amp;cf.Float64)
+                if err != nil </span><span class="cov0" title="0">{
+                        return errors.New("CustomFloat64: UnmarshalJSON: " + err.Error())
+                }</span>
+        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+func (cf CustomFloat64) MarshalJSON() ([]byte, error) <span class="cov0" title="0">{
+        json, err := json.Marshal(cf.Float64)
+        return json, err
+}</span>
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
